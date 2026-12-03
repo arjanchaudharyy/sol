@@ -11,6 +11,9 @@ import { useToast } from "@/components/ui/use-toast"
 import { usePasskey } from "@/context/passkey-context"
 import { fetchTokenList, simulateSwap, executeSwap } from "@/lib/jupiter"
 
+type Token = Awaited<ReturnType<typeof fetchTokenList>>[number] & { marketCap?: number }
+type Quote = Awaited<ReturnType<typeof simulateSwap>>
+
 export default function SwapInterface() {
   const { toast } = useToast()
   const { isAuthenticated, isLoading: isPasskeyLoading } = usePasskey()
@@ -20,9 +23,9 @@ export default function SwapInterface() {
   const [amount, setAmount] = useState("1")
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingTokens, setIsLoadingTokens] = useState(true)
-  const [quote, setQuote] = useState(null)
-  const [tokens, setTokens] = useState([])
-  const [popularTokens, setPopularTokens] = useState([])
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [tokens, setTokens] = useState<Token[]>([])
+  const [popularTokens, setPopularTokens] = useState<Token[]>([])
 
   useEffect(() => {
     const getTokens = async () => {
@@ -31,7 +34,7 @@ export default function SwapInterface() {
         const tokenList = await fetchTokenList()
         if (tokenList && tokenList.length > 0) {
           // Sort tokens by market cap or popularity
-          const sortedTokens = tokenList.sort((a, b) => {
+          const sortedTokens = tokenList.sort((a: Token, b: Token) => {
             // If tokens have marketCap, sort by that
             if (a.marketCap && b.marketCap) {
               return b.marketCap - a.marketCap
@@ -85,7 +88,7 @@ export default function SwapInterface() {
         title: "Quote received",
         description: `You'll receive approximately ${quoteResult.outAmount} ${getTokenSymbol(toToken)}`,
       })
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error getting quote:", error)
       toast({
         title: "Error getting quote",
@@ -124,7 +127,7 @@ export default function SwapInterface() {
         description: `Successfully swapped ${amount} ${getTokenSymbol(fromToken)} to ${result.outputAmount} ${getTokenSymbol(toToken)}. Transaction ID: ${result.txid.slice(0, 8)}...`,
       })
       setQuote(null)
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error executing swap:", error)
       toast({
         title: "Swap failed",
@@ -136,12 +139,12 @@ export default function SwapInterface() {
     }
   }
 
-  const getTokenSymbol = (mint) => {
+  const getTokenSymbol = (mint: string) => {
     const token = tokens.find((t) => t.address === mint)
     return token ? token.symbol : "Unknown"
   }
 
-  const getTokenLogo = (mint) => {
+  const getTokenLogo = (mint: string) => {
     const token = tokens.find((t) => t.address === mint)
     return token && token.logoURI ? token.logoURI : "/placeholder.svg?height=32&width=32"
   }
